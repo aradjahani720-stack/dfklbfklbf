@@ -2,6 +2,7 @@
  * Builds the Express app from injected dependencies (no globals, no side effects).
  * That is what makes it trivially testable: tests pass in a memory store + fake SMS.
  */
+import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
@@ -19,6 +20,11 @@ const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 
 export function createApp({ otpService, authService, orderService, tokenService, userRepository, config }) {
   const app = express();
+    app.use(cors({
+    origin: 'https://aradjahani720-stack.github.io',
+    credentials: true
+  }));
+
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy); // real client IP behind nginx / load balancer
 
