@@ -7,7 +7,7 @@ const path = window.location.pathname;
 
 async function checkAuth() {
   try {
-    const res = await fetch('/api/auth/verify', {
+    const res = await fetch('https://kafshjomjome.onrender.com/api/auth/verify', {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     });
