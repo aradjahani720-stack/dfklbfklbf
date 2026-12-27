@@ -20,10 +20,13 @@ const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 
 export function createApp({ otpService, authService, orderService, tokenService, userRepository, config }) {
   const app = express();
-    app.use(cors({
+  app.use(cors({
     origin: 'https://aradjahani720-stack.github.io',
-    credentials: true
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   }));
+
 
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy); // real client IP behind nginx / load balancer
