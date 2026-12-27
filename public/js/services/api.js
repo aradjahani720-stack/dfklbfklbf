@@ -4,7 +4,7 @@
  *
  * Backend response shapes:
  *   success → { success: true,  message, data }
- *   failure → { success: false, code, message, ...extra }   (extra: retryAfter, attemptsLeft, fields, codeActive)
+ *   failure → { success: false, code, message, ...extra }
  */
 import { CONFIG } from '../config.js';
 
@@ -16,29 +16,49 @@ export class ApiError extends Error {
   }
 }
 
-async function post(path, body) {
+async function post(path, body, extraHeaders = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
+
+  // توکن، اگر در localStorage ذخیره شده باشد
+  const token =
+    localStorage.getItem('token') ||
+    localStorage.getItem('authToken') ||
+    localStorage.getItem('accessToken');
 
   try {
     const response = await fetch(`${CONFIG.API_BASE}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...extraHeaders,
+      },
       body: JSON.stringify(body),
-      credentials: 'same-origin',
+      credentials: 'include', // ✅ کراس‌اوریجین: github.io → onrender.com
       signal: controller.signal,
     });
 
     const payload = await response.json().catch(() => null);
 
     if (!response.ok || !payload?.success) {
-      const { message, ...details } = payload ?? {};
-      throw new ApiError(message || 'خطای نامشخص از سمت سرور.', { status: response.status, ...details });
+      const { message, code, ...details } = payload ?? {};
+      throw new ApiError(message || 'خطای نامشخص از سمت سرور.', {
+        status: response.status,
+        code: code || `HTTP_${response.status}`,
+        ...details,
+      });
     }
+
     return payload.data;
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if (err.name === 'AbortError') throw new ApiError('پاسخی از سرور دریافت نشد. دوباره تلاش کنید.', { code: 'TIMEOUT' });
+
+    if (err.name === 'AbortError' || err.code === 20) {
+      throw new ApiError('پاسخی از سرور دریافت نشد. دوباره تلاش کنید.', { code: 'TIMEOUT' });
+    }
+
     throw new ApiError('ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.', { code: 'NETWORK' });
   } finally {
     clearTimeout(timer);
@@ -48,6 +68,8 @@ async function post(path, body) {
 export const authApi = {
   /** → { expiresIn, resendAfter }  (seconds) */
   sendOtp: (phone) => post('/send-otp', { phone }),
+
   /** → { user, token, isNewUser } */
-  verifyOtp: ({ firstName, lastName, phone, code }) => post('/verify-otp', { firstName, lastName, phone, code }),
+  verifyOtp: ({ firstName, lastName, phone, code }) =>
+    post('/verify-otp', { firstName, lastName, phone, code }),
 };
