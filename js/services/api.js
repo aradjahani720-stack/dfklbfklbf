@@ -21,13 +21,14 @@ async function post(path, body) {
   const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${CONFIG.API_BASE}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      credentials: 'same-origin',
-      signal: controller.signal,
-    });
+const response = await fetch(`${CONFIG.API_BASE}${path}`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+  credentials: 'include',
+  signal: controller.signal,
+});
+
 
     const payload = await response.json().catch(() => null);
 
